@@ -18,7 +18,7 @@ var random = function (arr) {
 
 module.exports = function (client) {
     client.addListener('message', function (from, to, message) {
-        if (message.startsWith('!pia') || message.startsWith('!mua')) {
+        if (message.indexOf('!pia') === 0 || message.indexOf('!mua') === 0) {
             var matches = message.match(/!(pia|mua) (.*)/i);
             var type, name, output;
             var target;

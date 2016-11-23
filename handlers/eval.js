@@ -59,13 +59,13 @@ module.exports = function (client) {
     };
 
     client.addListener('pm', function (from, message) {
-        if (message.startsWith('!eval') || message.startsWith('!js')) {
+        if (message.indexOf('!eval') === 0 || message.indexOf('!js') === 0) {
             client.say(from, parseExpression(message));
         }
     });
 
     client.addListener('message', function (from, to, message) {
-        if (message.startsWith('!eval') || message.startsWith('!js')) {
+        if (message.indexOf('!eval') === 0 || message.indexOf('!js') === 0) {
             client.say(to, from + ': ' + parseExpression(message));
         }
     });
