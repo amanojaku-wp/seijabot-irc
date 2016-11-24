@@ -28,20 +28,24 @@ var GLOBALFUNC = {
 };
 
 module.exports = function (client) {
-    var parseExpression = function (message) {
+    var parseExpression = function (text) {
         // 安全要点：
-        // 1. 防止调用全局函数
-        // 2. 设定超时以免阻塞
-        // 3. 防止输出过长文本
+        // 1. 防止调用全局函数，不过，为了方便当计算器使，Math还是要全局的；
+        // 2. 设定超时以免阻塞；
+        // 3. 防止输出过长文本。
 
-        var matches = message.match(/!(eval|js) (.*)/i);
+        var matches = text.match(/!(eval|js) (.*)/i);
         if (matches) {
             var exp = matches[2];
 
             try {
                 var result = safeEval(exp, GLOBALFUNC, { timeout: 50 });
                 var output;
-                if (typeof result === 'function') {
+                if (result === undefined) {
+                    output = 'undefined';
+                } else if (result === null) {
+                    output = 'null';
+                } else if (typeof result === 'function') {
                     output = '[Function]';
                 } else if (typeof result === 'object') {
                     output = '[Object]';
@@ -49,24 +53,26 @@ module.exports = function (client) {
                     output = result.toString();
                 }
 
-                return output.substring(0, 200);
+                if (output.length > 230) {
+                    output = output.substring(0, 200) + '...此處略去' + (output.length-200) + '個字';
+                }
+
+                return output;
             } catch (e) {
                 return '[Error]';
             }
         } else {
-            return 'Syntax: !eval <JavaScript expression>';
+            return '語法是「!eval <JavaScript表達式>」';
         }
     };
 
-    client.addListener('pm', function (from, message) {
-        if (message.indexOf('!eval') === 0 || message.indexOf('!js') === 0) {
-            client.say(from, parseExpression(message));
-        }
-    });
-
-    client.addListener('message', function (from, to, message) {
-        if (message.indexOf('!eval') === 0 || message.indexOf('!js') === 0) {
-            client.say(to, from + ': ' + parseExpression(message));
+    client.addListener('message_tgbot', function (from, to, text) {
+        if (text.indexOf('!eval') === 0 || text.indexOf('!js') === 0) {
+            if (to === client.nick) {
+                client.say(from, parseExpression(text));
+            } else {
+                client.say(to, from + ': ' + parseExpression(text));
+            }
         }
     });
 };
