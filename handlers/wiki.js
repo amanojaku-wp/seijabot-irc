@@ -484,8 +484,8 @@ var getBlocked = function (username, site, callback, error) {
 
     // 如果长得不像IP那么先看看用户是否存在
     // TODO 这里只是粗略判断，实际应当准确地判断
-    if (username.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(|\/\d{2})$/) ||
-        username.match(/^[0-9a-fA-F:]*(|\/\d{2})$/)) {
+    if (username.match(/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)(|\/1[6-9]|\/2\d|\/3[0-2])$/) ||
+        username.match(/^[0-9a-fA-F:]*(|\/19|\/[2-9]\d|\/1[01]\d|\/12[0-8])$/)) {
         checkBlock(true);
     } else {
         request.post({
