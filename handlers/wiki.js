@@ -17,6 +17,19 @@ var random = function (arr) {
     return arr[i];
 };
 
+var formatDate = function (date) {
+    if (date === 'infinity') {
+        return '無限期';
+    } else if (date.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)) {
+        return date.substring(0,10) + ' ' + date.substring(11,19) + ' (UTC)';
+    } else if (date.match(/^\d{14}$/)) {
+        return date.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/, '$1-$2-$3 $4:$5:$6 (UTC)');
+    } else {
+        return date;
+    }
+};
+
+// 为防止爆炸，目前只能访问 zh.wikipedia.org
 var getSiteUrl = function (site, after) {
     if (!after) {
         after = '';
@@ -92,6 +105,13 @@ var getEditCount = function (username, site, callback, error) {
 
             var editcount = -1;
 
+            if (data.error) {
+                if (typeof error === 'function') {
+                    error();
+                }
+                return;
+            }
+
             if (data.query && data.query.users) {
                 var users = data.query.users;
                 if (users && users[0] && users[0].editcount) {
@@ -132,6 +152,14 @@ var getUserGroup = function (username, site, callback, error) {
 
             var groups = [];
             var blocked = null;
+
+
+            if (data.error) {
+                if (typeof error === 'function') {
+                    error();
+                }
+                return;
+            }
 
             if (data.query && data.query.users) {
                 var users = data.query.users;
@@ -190,6 +218,13 @@ var getLastEdit = function (username, site, callback, error) {
         if (!error && response.statusCode === 200) {
             var data = JSON.parse(body);
 
+            if (data.error) {
+                if (typeof error === 'function') {
+                    error();
+                }
+                return;
+            }
+
             var article = null;
             var time = null;
 
@@ -242,7 +277,7 @@ var getOnlineAdmins = function (site, callback, error) {
         if (!error && response.statusCode === 200) {
             var data = JSON.parse(body);
 
-            if (!(data.query && data.query.recentchanges)) {
+            if (data.error || !(data.query && data.query.recentchanges)) {
                 if (typeof error === 'function') {
                     error();
                 }
@@ -276,7 +311,7 @@ var getOnlineAdmins = function (site, callback, error) {
                 if (!error && response.statusCode === 200) {
                     data = JSON.parse(body);
 
-                    if (!(data.query && data.query.logevents)) {
+                    if (data.error || !(data.query && data.query.logevents)) {
                         if (typeof error === 'function') {
                             error();
                         }
@@ -312,7 +347,7 @@ var getOnlineAdmins = function (site, callback, error) {
                             data = JSON.parse(body);
                             var adminlist = [];
 
-                            if (!(data.query && data.query.users)) {
+                            if (data.error || !(data.query && data.query.users)) {
                                 if (typeof error === 'function') {
                                     error();
                                 }
@@ -355,82 +390,141 @@ var getOnlineAdmins = function (site, callback, error) {
 
 var getBlocked = function (username, site, callback, error) {
     var url = getSiteUrl(site, '/w/api.php');
-
-    // 先获取本地封禁
-    request.post({
-        url: url,
-        timeout: 1000,
-        headers: {
-            'User-Agent': USERAGENT
-        },
-        form: {
+    var checkBlock = function (isIP) {
+        var form = {
             action: 'query',
             list: 'blocks',
-            bkusers: username,
             format: 'json'
+        };
+
+        if (isIP) {
+            form.bkip = username;
+        } else {
+            form.bkusers = username;
         }
-    }, function (error, response, body) {
-        if (!error && response.statusCode === 200) {
-            var data = JSON.parse(body);
 
-            var localblock = null;
-            if (data.query && data.query.blocks) {
-                var users = data.query.blocks;
-                if (users && users[0] && users[0].id) {
-                    localblock = {
-                        by: users[0].by,
-                        expiry: users[0].expiry,
-                        reason: users[0].reason
-                    };
-                }
-            }
+        // 获取本地封禁
+        request.post({
+            url: url,
+            timeout: 1000,
+            headers: {
+                'User-Agent': USERAGENT
+            },
+            form: form
+        }, function (error, response, body) {
+            if (!error && response.statusCode === 200) {
+                var data = JSON.parse(body);
 
-            // 如果是个IP，则获取其全域封禁情况。
-            // 既然判断IP比较麻烦，而且非法数据不会导致爆炸……
-            request.post({
-                url: url,
-                timeout: 1000,
-                headers: {
-                    'User-Agent': USERAGENT
-                },
-                form: {
-                    action: 'query',
-                    list: 'globalblocks',
-                    bgip: username,
-                    format: 'json'
-                }
-            }, function (error, response, body) {
-                if (!error && response.statusCode === 200) {
-                    data = JSON.parse(body);
-
-                    var globalblock = null;
-                    if (data.query && data.query.globalblocks) {
-                        users = data.query.globalblocks;
-                        if (users && users[0] && users[0].id) {
-                            globalblock = {
-                                by: users[0].by,
-                                address: users[0].address,
-                                expiry: users[0].expiry,
-                                reason: users[0].reason
-                            };
-                        }
-                    }
-
-                    if (typeof callback === 'function') {
-                        callback(localblock, globalblock);
-                    }
-                } else {
+                if (data.error) {
                     if (typeof error === 'function') {
                         error();
                     }
+                    return;
                 }
-            });
-        } else {
-            if (typeof error === 'function') {
-                error();
+
+                var localblock = null;
+                if (data.query && data.query.blocks) {
+                    var users = data.query.blocks;
+                    if (users && users[0] && users[0].id) {
+                        localblock = {
+                            by: users[0].by,
+                            expiry: users[0].expiry,
+                            reason: users[0].reason
+                        };
+                    }
+                }
+
+                // 如果是个IP，则获取其全域封禁情况。
+                // 既然判断IP比较麻烦，而且非法数据不会导致爆炸……
+                request.post({
+                    url: url,
+                    timeout: 1000,
+                    headers: {
+                        'User-Agent': USERAGENT
+                    },
+                    form: {
+                        action: 'query',
+                        list: 'globalblocks',
+                        bgip: username,
+                        format: 'json'
+                    }
+                }, function (error, response, body) {
+                    if (!error && response.statusCode === 200) {
+                        data = JSON.parse(body);
+
+                        var globalblock = null;
+                        if (data.query && data.query.globalblocks) {
+                            users = data.query.globalblocks;
+                            if (users && users[0] && users[0].id) {
+                                globalblock = {
+                                    by: users[0].by,
+                                    address: users[0].address,
+                                    expiry: users[0].expiry,
+                                    reason: users[0].reason
+                                };
+                            }
+                        }
+
+                        if (typeof callback === 'function') {
+                            callback(localblock, globalblock, true);
+                        }
+                    } else {
+                        if (typeof error === 'function') {
+                            error();
+                        }
+                    }
+                });
+            } else {
+                if (typeof error === 'function') {
+                    error();
+                }
             }
-        }
-    });
+        });
+    };
+
+    // 如果长得不像IP那么先看看用户是否存在
+    // TODO 这里只是粗略判断，实际应当准确地判断
+    if (username.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(|\/\d{2})$/) ||
+        username.match(/^[0-9a-fA-F:]*(|\/\d{2})$/)) {
+        checkBlock(true);
+    } else {
+        request.post({
+            url: url,
+            timeout: 1000,
+            headers: {
+                'User-Agent': USERAGENT
+            },
+            form: {
+                action: 'query',
+                list: 'users',
+                ususers: username,
+                format: 'json'
+            }
+        }, function (error, response, body) {
+            if (!error && response.statusCode === 200) {
+                var data = JSON.parse(body);
+
+                if (data.error) {
+                    if (typeof error === 'function') {
+                        error();
+                    }
+                    return;
+                }
+
+                if (data.query && data.query.users && data.query.users[0] && data.query.users[0].userid) {
+                    checkBlock(false);
+                } else {
+                    if (typeof callback === 'function') {
+                        callback(null, null, false);
+                    }
+                }
+            } else {
+                if (typeof error === 'function') {
+                    error();
+                }
+            }
+        });
+    }
 };
 
 module.exports = function (client) {
@@ -444,6 +538,7 @@ module.exports = function (client) {
 
     var lastCommand = '';
     var fuckId = null;          // 应对因阻塞而无法查询的情况。
+
     var recordLastCommand = function (command, from, to) {
         lastCommand = command;
         fuckId = setTimeout(function () {
@@ -481,6 +576,15 @@ module.exports = function (client) {
         */
     };
 
+    var extractUserName = function (str) {
+        var i = str.toLowerCase().indexOf('user:');
+        if (i === 0) {
+            return str.substring(5).split('|')[0].trim();
+        } else {
+            return str.split('|')[0].trim();
+        }
+    };
+
     var handle = function (from, to, text) {
         var matches = text.match(/^@(.*?)(| (.*))$/);
         if (matches) {
@@ -494,7 +598,6 @@ module.exports = function (client) {
                 output(from, to, random(NOTFOUND) + '先等一等好嗎');
                 return;
             }
-            recordLastCommand(text, from, to);
 
             var name, i;
             var command = matches[1];
@@ -510,13 +613,9 @@ module.exports = function (client) {
             switch (command.toLowerCase()) {
                 case 'count':
                 case 'editcount':
-                    i = param.toLowerCase().indexOf('user:');
-                    if (i === 0) {
-                        name = param.substring(5).split('|')[0].trim();
-                    } else {
-                        name = param.split('|')[0].trim();
-                    }
+                    name = extractUserName(param);
                     if (name !== '') {
+                        recordLastCommand(text, from, to);
                         getEditCount(name, getSite(param), function (num) {
                             clearLastCommand();
                             if (num === -1) {
@@ -526,20 +625,15 @@ module.exports = function (client) {
                             }
                         }, cry);
                     } else {
-                        clearLastCommand();
                         output(from, to, '用法：@count 用戶名');
                     }
                     break;
 
                 case 'group':
                 case 'usergroup':
-                    i = param.toLowerCase().indexOf('user:');
-                    if (i === 0) {
-                        name = param.substring(5).split('|')[0].trim();
-                    } else {
-                        name = param.split('|')[0].trim();
-                    }
+                    name = extractUserName(param);
                     if (name !== '') {
+                        recordLastCommand(text, from, to);
                         getUserGroup(name, getSite(param), function (groups, blocked) {
                             clearLastCommand();
                             if (groups.length > 0) {
@@ -547,55 +641,48 @@ module.exports = function (client) {
 
                                 if (blocked) {
                                     output(from, to, 'User:' + name + '已被' + blocked.by + '封禁至' +
-                                        (blocked.expiry === 'infinity' ? '無限期' : blocked.expiry) +
-                                        '（' + blocked.reason + '）');
+                                        formatDate(blocked.expiry) + '（' + blocked.reason + '）');
                                 }
                             } else {
                                 output(from, to, random(NOTFOUND) + '並沒找到');
                             }
                         }, cry);
                     } else {
-                        clearLastCommand();
                         output(from, to, '用法：@group 用戶名');
                     }
                     break;
 
                 case 'pageview':
                     getPageView(param.split('|')[0], getSite(param), function (url) {
-                        clearLastCommand();
                         output(from, to, url);
                     }, cry);
                     break;
 
                 case 'last':
                 case 'lastedit':
-                    i = param.toLowerCase().indexOf('user:');
-                    if (i === 0) {
-                        name = param.substring(5).split('|')[0].trim();
-                    } else {
-                        name = param.split('|')[0].trim();
-                    }
+                    name = extractUserName(param);
                     if (name !== '') {
+                        recordLastCommand(text, from, to);
                         getLastEdit(name, getSite(param), function (article, time) {
                             clearLastCommand();
                             if (article) {
-                                output(from, to, 'User:' + name + ' 最後一次編輯是「' + article + '」（' + time + '）');
+                                output(from, to, 'User:' + name + ' 最後一次編輯是「' + article + '」（' + formatDate(time) + '）');
                             } else {
                                 output(from, to, random(NOTFOUND) + '用戶不存在或者沒做出編輯');
                             }
                         }, cry);
                     } else {
-                        clearLastCommand();
                         output(from, to, '用法：@last 用戶名/IP');
                     }
                     break;
 
                 case 'admin':
                 case 'admins':
+                    recordLastCommand(text, from, to);
                     getOnlineAdmins(getSite('|' + param), function (names) {
                         clearLastCommand();
                         if (names.length > 0) {
-                            output(from, to, '半小時內在維基有活動的管理員：' + names.join('、'));
+                            output(from, to, '半小時內有在維基活動的管理員：' + names.join('、'));
                         } else {
                             output(from, to, random(NOTFOUND) + '現在維基上面沒有管理員……');
                         }
@@ -604,31 +691,28 @@ module.exports = function (client) {
 
                 case 'blocked':
                 case 'block?':
-                    i = param.toLowerCase().indexOf('user:');
-                    if (i === 0) {
-                        name = param.substring(5).split('|')[0].trim();
-                    } else {
-                        name = param.split('|')[0].trim();
-                    }
+                    name = extractUserName(param);
                     if (name !== '') {
-                        getBlocked(name, getSite(param), function (localblock, globalblock) {
+                        recordLastCommand(text, from, to);
+                        getBlocked(name, getSite(param), function (localblock, globalblock, userexists) {
                             clearLastCommand();
-                            if (localblock) {
-                                output(from, to, 'User:' + name + '已被' + localblock.by + '封禁至' +
-                                    (localblock.expiry === 'infinity' ? '無限期' : localblock.expiry) +
-                                    '（' + localblock.reason + '）');
-                            }
-                            if (globalblock) {
-                                output(from, to, globalblock.address + '已被' + globalblock.by + '全域封禁至' +
-                                    (globalblock.expiry === 'infinity' ? '無限期' : globalblock.expiry) +
-                                    '（' + globalblock.reason + '）');
-                            }
-                            if (!(localblock || globalblock)) {
-                                output(from, to, random(NOTFOUND) + '现在並沒有被封禁');
+                            if (userexists) {
+                                if (localblock) {
+                                    output(from, to, 'User:' + name + '已被' + localblock.by + '封禁至' +
+                                        formatDate(localblock.expiry) + '（' + localblock.reason + '）');
+                                }
+                                if (globalblock) {
+                                    output(from, to, globalblock.address + '已被' + globalblock.by + '全域封禁至' +
+                                        formatDate(globalblock.expiry) + '（' + globalblock.reason + '）');
+                                }
+                                if (!(localblock || globalblock)) {
+                                    output(from, to, random(NOTFOUND) + '現在並沒有被封禁');
+                                }
+                            } else {
+                                output(from, to, random(NOTFOUND) + '用戶不存在');
                             }
                         }, cry);
                     } else {
-                        clearLastCommand();
                         output(from, to, '用法：@blocked 用戶名/IP');
                     }
                     break;

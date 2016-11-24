@@ -59,10 +59,13 @@ if (CONFIG.parseTgBot) {
  */
 // ping
 require('./handlers/ping.js')(client);
-// 监视两分钟内说过话然后跑掉的人
+// 监视五分钟内说过话然后跑掉的人
 require('./handlers/monitor.js')(client);
 // Eval
-require('./handlers/eval.js')(client);
+// 禁止低版本node使用该功能否则会死得很难看
+if (parseInt(process.version.substring(1,2)) >= 7) {
+    require('./handlers/eval.js')(client);
+}
 // pia
 require('./handlers/pia.js')(client);
 // 维基百科事务
@@ -78,7 +81,7 @@ client.addListener('pm', function (from, text) {
     }
 
     if (text === '!help' || text === 'help') {
-        client.say(from, '在頻道中使用或私聊: !乒, !pia, !mua, !eval, @editcount/@count（編輯次數）, @usergroup/@group（用戶組）, @pageview（頁面瀏覽量）, @lastedit/@last（用戶編輯）, @admin（在維基上有活動的管理員）, @blocked（用戶是否被封禁）');
+        client.say(from, '在頻道中使用或私聊: !乒, !pia, !mua, !eval, @editcount或@count（編輯次數）, @usergroup或@group（用戶組）, @pageview（頁面瀏覽量）, @lastedit或@last（用戶編輯）, @admin（在維基上有活動的管理員）, @blocked（用戶或IP是否被封禁）');
     }
 });
 

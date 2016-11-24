@@ -24,6 +24,15 @@ var random = function (arr) {
     return arr[i];
 };
 
+var preventBotwar = function (str) {
+    // 防止触发wm-bot2和linky-zh
+    return str.replace(/wm-bot2/ig, '2tob-mw')
+        .replace(/\[/g, '(')
+        .replace(/\]/g, ')')
+        .replace(/{/g, '(')
+        .replace(/}/g, ')');
+};
+
 module.exports = function (client) {
     client.addListener('message_tgbot', function (from, to, text) {
         if (text.indexOf('!pia') === 0 || text.indexOf('!mua') === 0) {
@@ -60,7 +69,7 @@ module.exports = function (client) {
                 output = random(QAQ);
             }
 
-            client.say(to, from + ': ' + output);
+            client.say(to, from + ': ' + preventBotwar(output));
         }
     });
 };
