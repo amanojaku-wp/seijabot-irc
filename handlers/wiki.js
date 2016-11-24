@@ -632,6 +632,9 @@ module.exports = function (client) {
                         output(from, to, '用法：@blocked 用戶名/IP');
                     }
                     break;
+
+                default:
+                    clearLastCommand();
             }
         }
     };
