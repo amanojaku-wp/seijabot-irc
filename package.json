@@ -1,9 +1,13 @@
 {
     "name": "seijabot-irc",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "just for eggache",
     "dependencies": {
         "irc": "~0.5.1",
-        "safe-eval": "~0.3.0"
+        "safe-eval": "~0.3.0",
+        "request": "~2.79.0"
+    },
+    "engines": {
+        "node": ">=0.10.0"
     }
 }

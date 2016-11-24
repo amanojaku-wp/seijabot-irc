@@ -1,6 +1,6 @@
-// 如果有人在两分钟内说过话然后离开了，那么就在频道中发出一个提醒。
-var SPAN = 120*1000;
-var QUIT = ['$NAME 跑了……', '$NAME 说完话就走了……', '$NAME 刚说完就跑了……'];
+// 如果有人在五分钟内说过话然后离开了，那么就在频道中发出一个提醒。
+var SPAN = 300*1000;
+var QUIT = ['然而 $NAME 已經离开頻道……', '$NAME 說完就走了……', '$NAME 剛說完就跑了……'];
 
 var random = function (arr) {
     var n = arr.length;
@@ -34,7 +34,7 @@ module.exports = function (client) {
             for (var chan in (chans || client.chans)) {
                 if (userlist[nick][chan] && (now - userlist[nick][chan] <= SPAN)) {
                     var leavemsg = random(QUIT).replace('$NAME', nick);
-                    client.say(chan, leavemsg);
+                    client.action(chan, leavemsg);
                 }
             }
             delete userlist[nick];

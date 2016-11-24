@@ -1,9 +1,18 @@
+/**
+ * SeijaBot version 0.1.0
+ *
+ * just for eggache
+ *
+ * License: GPLv3
+ */
+
 var irc = require('irc');
 var CONFIG = require('./config.js');
 
+// 输出带日期时间的日志
 var print = function(message, isError) {
     var date = new Date();
-    var str = date.getYear() + '-';
+    var str = date.getFullYear() + '-';
     var month = date.getMonth() + 1;
     var day = date.getDate();
     var min = date.getMinutes();
@@ -38,6 +47,13 @@ var print = function(message, isError) {
 print('Logging...');
 var client = new irc.Client(CONFIG.SERVER, CONFIG.NICK, CONFIG.OPTIONS);
 
+if (CONFIG.parseTgBot) {
+    client.addListener('message', function (from, to, text, message) {
+        var info = CONFIG.parseTgBot(from, text);
+        client.emit('message_tgbot', info.nick, to, info.text, message);
+    });
+}
+
 /**
  *  事件处理程序
  */
@@ -49,19 +65,20 @@ require('./handlers/monitor.js')(client);
 require('./handlers/eval.js')(client);
 // pia
 require('./handlers/pia.js')(client);
+// 维基百科事务
+require('./handlers/wiki.js')(client);
 
 // 提醒私聊者
 var pmWarnList = {};
-client.addListener('pm', function (from, message) {
-    print('PM: ' + from + ' => ME: ' + message);
+client.addListener('pm', function (from, text) {
+    print('PM: ' + from + ' => ME: ' + text);
     if (!pmWarnList[from]) {
-        client.say(from, 'Hi, but I\'m a bot! Type "help" for commands.');
+        client.say(from, 'Hi, but I\'m a bot! 輸入「help」查看命令列表。');
         pmWarnList[from] = true;
     }
 
-    if (message === '!help' || message === 'help') {
-        client.say(from, 'Available commands on channel: !乒, !pia, !mua, !eval');
-        client.say(from, 'Orz');
+    if (text === '!help' || text === 'help') {
+        client.say(from, '在頻道中使用或私聊: !乒, !pia, !mua, !eval, @editcount/@count（編輯次數）, @usergroup/@group（用戶組）, @pageview（頁面瀏覽量）, @lastedit/@last（用戶編輯）, @admin（在維基上有活動的管理員）, @blocked（用戶是否被封禁）');
     }
 });
 
