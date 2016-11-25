@@ -1,7 +1,5 @@
 /**
- * 机器人设置
- *
- * 说明：parseTgBot 用于识别转发机器人的消息并获取真正的昵称。如果没有转发机器人，可以将其削除。
+ * @name 机器人设置
  */
 
 module.exports = {
@@ -17,13 +15,6 @@ module.exports = {
         floodProtection: true,
         encoding: 'UTF-8'
     },
-    parseTgBot: function (nick, text) {
-        if (nick === 'tgBot-zhwiki') {
-            var match = text.match(/^<(.*?)> (.*)$/);
-            if (match) {
-                return { nick: '@' + match[1], text: match[2] };
-            }
-        }
-        return { nick: nick, text: text };
-    }
+    parseTgBot: true,       // 是否处理转发机器人的内容
+    awaySpan: 300           // 有人在频道说话，让机器人在多长时间内离开发出提醒。0或负数为不提醒。
 };
