@@ -8,18 +8,18 @@
 
 'use strict';
 
-var irc = require('irc');
-var CONFIG = require('./config.js');
-var misc = require('./lib/misc.js');
+const irc = require('irc');
+const CONFIG = require('./config.js');
+const { parseTgBot, log } = require('./lib/misc.js');
 
-misc.log('Logging...');
-var client = new irc.Client(CONFIG.SERVER, CONFIG.NICK, CONFIG.OPTIONS);
+log('Logging...');
+const client = new irc.Client(CONFIG.SERVER, CONFIG.NICK, CONFIG.OPTIONS);
 
 // 处理转发机器人的消息
 client.addListener('message', function (from, to, text, message) {
     if (CONFIG.parseTgBot) {
-        var info = misc.parseTgBot(from, text);
-        client.emit('message_tgbot', info.nick, to, info.text, message);
+        let {nick, text: newtext} = parseTgBot(from, text);
+        client.emit('message_tgbot', nick, to, newtext, message);
     } else {
         client.emit('message_tgbot', from, to, text, message);
     }
@@ -45,16 +45,16 @@ require('./lib/handlers/pmwarn.js')(client);
 /**
  * 记录机器人登录情况
  */
-client.addListener('registered', function (message) {
-    misc.log('Registered.');
+client.on('registered', (message) => {
+    log('Registered.');
 });
 
-client.addListener('join', function (channel, nick, message) {
+client.on('join', (channel, nick, message) => {
     if (nick === client.nick) {
-        misc.log('Join channel: ' + channel + ' as ' + nick);
+        log(`Join channel: ${channel} as ${nick}`);
     }
 });
 
-client.addListener('error', function (message) {
-    misc.log('ERROR: ' + message.command, true);
+client.on('error', (message) => {
+    log(`ERROR: ${message.command}`, true);
 });

@@ -30,8 +30,8 @@ SeijaBot-irc
 3. `@ip`
 4. ……
 
-# 警告
-在Tools Lab上应该使用`/shared/bin/node`运行，否则应当关掉eval功能。
+# 其他
+在Tools Lab上应该使用`/shared/bin/node`运行。另外特别感谢Kanashimi在Lab上放了个新版的Node.js。
 
 # 隐私声明
 1. 不记录频道聊天日志；
