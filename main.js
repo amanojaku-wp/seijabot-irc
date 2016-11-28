@@ -37,6 +37,8 @@ require('./lib/handlers/monitor.js')(client, CONFIG.awaySpan);
 require('./lib/handlers/eval.js')(client);
 // pia & mua
 require('./lib/handlers/pia.js')(client);
+// 括号
+require('./lib/handlers/parenbot.js')(client);
 // 维基百科事务
 require('./lib/handlers/wiki.js')(client);
 // 提醒私聊者“我是机器人”
