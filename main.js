@@ -17,6 +17,11 @@ const client = new irc.Client(CONFIG.SERVER, CONFIG.NICK, CONFIG.OPTIONS);
 
 // 处理转发机器人的消息
 client.addListener('message', function (from, to, text, message) {
+    // 在频道内保持沉默
+    if (CONFIG.silent) {
+        to = client.nick;
+    }
+
     if (CONFIG.parseTgBot) {
         let {nick, text: newtext} = parseTgBot(from, text);
         client.emit('message_tgbot', nick, to, newtext, message);

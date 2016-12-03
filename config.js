@@ -16,5 +16,6 @@ module.exports = {
         encoding: 'UTF-8'
     },
     parseTgBot: true,       // 是否处理转发机器人的内容
+    silent: false,          // 在频道内保持沉默
     awaySpan: 300           // 有人在频道说话，让机器人在多长时间内离开发出提醒。0或负数为不提醒。
 };
