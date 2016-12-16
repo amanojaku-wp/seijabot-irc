@@ -13,6 +13,7 @@ module.exports = {
         secure: true,
         port: 6697,
         floodProtection: true,
+        floodProtectionDelay: 300,
         encoding: 'UTF-8'
     },
     parseTgBot: true,       // 是否处理转发机器人的内容
