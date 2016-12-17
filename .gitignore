@@ -39,3 +39,6 @@ jspm_packages
 # 个人编辑器配置
 .jshintrc
 .tern-project
+
+# config
+config.js
