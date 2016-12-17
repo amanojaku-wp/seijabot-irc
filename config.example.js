@@ -18,5 +18,11 @@ module.exports = {
     },
     parseTgBot: true,       // 是否处理转发机器人的内容
     silent: false,          // 在频道内保持沉默
-    awaySpan: 300           // 有人在频道说话，让机器人在多长时间内离开发出提醒。0或负数为不提醒。
+    awaySpan: 300,          // 有人在频道说话，让机器人在多长时间内离开发出提醒。0或负数为不提醒。
+
+    BOT_TOKEN: '',          // Telegram机器人
+    BOT_NAME: '',
+    GROUPMAP: {             // IRC频道和Telegram群组的对应关系
+        '#seijabot': 0,     // IRC频道（请用小写）和Telegram的groupid（请用正数）。
+    },
 };

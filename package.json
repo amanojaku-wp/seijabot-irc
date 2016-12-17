@@ -5,6 +5,7 @@
     "dependencies": {
         "irc": "~0.5.1",
         "safe-eval": "~0.3.0",
+        "telegraf": "^3.6.1",
         "request": "~2.79.0"
     },
     "engines": {

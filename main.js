@@ -12,6 +12,9 @@ const irc = require('irc');
 const CONFIG = require('./config.js');
 const { parseTgBot, log } = require('./lib/misc.js');
 
+/*
+ * IRC 部分
+ */
 log('Logging...');
 const client = new irc.Client(CONFIG.SERVER, CONFIG.NICK, CONFIG.OPTIONS);
 
@@ -36,7 +39,7 @@ client.addListener('message', function (from, to, text, message) {
 // ping
 require('./lib/handlers/ping.js')(client);
 // 监视五分钟内说过话然后跑掉的人
-require('./lib/handlers/monitor.js')(client, CONFIG.awaySpan);
+//require('./lib/handlers/monitor.js')(client, CONFIG.awaySpan);
 // Eval
 // 禁止低版本node使用该功能，否则一定会死得很难看……
 require('./lib/handlers/eval.js')(client);
@@ -65,3 +68,31 @@ client.on('join', (channel, nick, message) => {
 client.on('error', (message) => {
     log(`ERROR: ${message.command}`, true);
 });
+
+
+/*
+ * Telegram 部分
+ */
+const Telegraf = require('telegraf');
+
+const app = new Telegraf(CONFIG.BOT_TOKEN, {
+    username: CONFIG.BOT_NAME
+});
+
+require('./lib/handlers-tg/eval.js')(app);
+require('./lib/handlers-tg/pia.js')(app);
+require('./lib/handlers-tg/wiki.js')(app);
+
+/*
+ * IRC-Telegram 互联部分
+ */
+const bridge = require('./lib/bridge.js')({
+    irc: client,
+    telegram: app,
+    map: CONFIG.GROUPMAP,
+});
+require('./lib/handlers-tg/monitor.js')(bridge, CONFIG.awaySpan);
+require('./lib/handlers-tg/ircquery.js')(bridge);
+//require('./lib/handlers-tg/test.js')(bridge);
+
+app.startPolling();
