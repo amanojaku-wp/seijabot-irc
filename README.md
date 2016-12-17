@@ -1,13 +1,13 @@
 SeijaBot-irc
 ===
 
-纯属蛋疼的机器人，运行于IRC的`#wikipedia-zh`频道之中。
+纯属蛋疼的机器人，同时运行于IRC的`#wikipedia-zh`频道和Telegram的`@wikipedia_zh`群组之中。
 
 检查能否正常工作，使用`!乒`（因为ping已经被[Jimmy Xu](https://zh.wikipedia.org/wiki/User:Jimmy Xu)的机器人占领了……）。
 
 如果频道把该Bot禁言了那么请私聊。
 
-# 功能
+# IRC功能
 以下功能可在频道内使用，也可和机器人私聊。但后者会被记录。
 
 ## 正经功能
@@ -31,6 +31,9 @@ SeijaBot-irc
 1. `!pia`：让机器人打人。
 2. `!mua`：让机器人咬某人一口。机器人不咬[巫女](https://zh.moegirl.org/zh-hans/博丽灵梦)、[魔法使](https://zh.moegirl.org/zh-hans/雾雨魔理沙)、[女仆](https://zh.moegirl.org/zh-hans/十六夜咲夜)、[维基娘](https://zh.moegirl.org/zh-hans/维基娘)和[维基百科创始人](https://zh.wikipedia.org/wiki/%E5%90%89%E7%B1%B3%C2%B7%E5%A8%81%E7%88%BE%E6%96%AF)。
 3. `!js`、`!eval`：执行一个JavaScript表达式，欢迎死循环、process、fs等恶意操作。
+
+# Telegram功能
+直接按一下“/”就知道了。
 
 # 待加入功能
 1. Google
