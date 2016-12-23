@@ -9,90 +9,97 @@
 'use strict';
 
 const irc = require('irc');
+const Telegraf = require('telegraf');
+
+const IRCMessageHandler = require('./lib/handlers/IRCMessageHandler.js');
+const TelegramMessageHandler = require('./lib/handlers/TelegramMessageHandler.js');
+const BridgeHandler = require('./lib/handlers/BridgeHandler.js');
+
+const http = require('http');
+const proxy = require('./lib/proxy.js');
+
 const CONFIG = require('./config.js');
 const { parseTgBot, log } = require('./lib/misc.js');
 
-/*
- * IRC 部分
- */
-log('Logging...');
-const client = new irc.Client(CONFIG.SERVER, CONFIG.NICK, CONFIG.OPTIONS);
+// TODO 完善代理设置
+let myagent = http.globalAgent;
 
-// 处理转发机器人的消息
-client.addListener('message', function (from, to, text, message) {
-    // 在频道内保持沉默
-    if (CONFIG.silent) {
-        to = client.nick;
-    }
+if (CONFIG.PROXY && CONFIG.PROXY.HOST) {
+    myagent = new proxy.HttpsProxyAgent({
+        proxyHost: CONFIG.PROXY.HOST,
+        proxyPort: CONFIG.PROXY.PORT,
+    });
+}
 
-    if (CONFIG.parseTgBot) {
-        let {nick, text: newtext} = parseTgBot(from, text);
-        client.emit('message_tgbot', nick, to, newtext, message);
-    } else {
-        client.emit('message_tgbot', from, to, text, message);
-    }
+// 启动机器人
+log('Starting (IRC & Telegram)...');
+
+const ircClient = new irc.Client(CONFIG.SERVER, CONFIG.NICK, CONFIG.OPTIONS);
+const app = new Telegraf(CONFIG.TG_BOT_TOKEN, {
+    telegram: {
+        agent: myagent
+    },
+    username: CONFIG.TG_BOT_NAME,
 });
 
-/**
- * 各种事件处理程序
- */
-// ping
-require('./lib/handlers/ping.js')(client);
-// 监视五分钟内说过话然后跑掉的人
-//require('./lib/handlers/monitor.js')(client, CONFIG.awaySpan);
-// Eval
-// 禁止低版本node使用该功能，否则一定会死得很难看……
-require('./lib/handlers/eval.js')(client);
-// pia & mua
-require('./lib/handlers/pia.js')(client);
-// 括号
-require('./lib/handlers/parenbot.js')(client);
-// 维基百科事务
-require('./lib/handlers/wiki.js')(client);
-// 提醒私聊者“我是机器人”
-require('./lib/handlers/pmwarn.js')(client);
+// 加入消息处理器
+const ircHandler = new IRCMessageHandler(ircClient, {
+    silent: CONFIG.silent,
+    processForwardBot: CONFIG.parseTgBot,
+    parseTgBot: parseTgBot,
+    commandPrefixes: '@!',
+});
+const telegramHandler = new TelegramMessageHandler(app, {
+    username: CONFIG.TG_BOT_NAME,
+});
+const bridge = new BridgeHandler(ircHandler, telegramHandler, CONFIG.GROUPMAP);
 
-/**
- * 记录机器人登录情况
- */
-client.on('registered', (message) => {
+require('./lib/processors/eval.js').processor
+    .attachTo(ircHandler, { useEval: true })
+    .attachTo(telegramHandler, { useEval: false });
+
+require('./lib/processors/pia.js').processor
+    .attachTo(ircHandler, { preventBotwar: true })
+    .attachTo(telegramHandler);
+
+require('./lib/processors/wiki.js').processor
+    .attachTo(ircHandler, { simp: true })
+    .attachTo(telegramHandler);
+
+// IRC专用
+require('./lib/processors/ping-irc.js').attachTo(ircHandler);
+require('./lib/processors/pm-irc.js').attachTo(ircHandler);
+
+// Telegram专用
+require('./lib/processors/pm-tg.js').attachTo(telegramHandler);
+require('./lib/processors/showadmins-tg.js').attachTo(telegramHandler);
+// require('./lib/processors/parenbot.js').processor.attach();
+
+// IRC-Telegram互联用
+require('./lib/processors/awaynotify-br.js').attachTo(bridge, {
+    span: CONFIG.awaySpan,
+});
+require('./lib/processors/ircquery-br.js').attachTo(bridge);
+// require('./lib/processors/message-sync-br.js').attachTo(bridge);
+
+// 记录IRC机器人登录情况
+ircClient.on('registered', (message) => {
     log('Registered.');
 });
 
-client.on('join', (channel, nick, message) => {
-    if (nick === client.nick) {
+ircClient.on('join', (channel, nick, message) => {
+    if (nick === ircClient.nick) {
         log(`Join channel: ${channel} as ${nick}`);
     }
 });
 
-client.on('error', (message) => {
-    log(`ERROR: ${message.command}`, true);
+ircClient.on('error', (message) => {
+    log(`IRCBot Error: ${message.command}`, true);
 });
 
-
-/*
- * Telegram 部分
- */
-const Telegraf = require('telegraf');
-
-const app = new Telegraf(CONFIG.BOT_TOKEN, {
-    username: CONFIG.BOT_NAME
-});
-
-require('./lib/handlers-tg/eval.js')(app);
-require('./lib/handlers-tg/pia.js')(app);
-require('./lib/handlers-tg/wiki.js')(app);
-
-/*
- * IRC-Telegram 互联部分
- */
-const bridge = require('./lib/bridge.js')({
-    irc: client,
-    telegram: app,
-    map: CONFIG.GROUPMAP,
-});
-require('./lib/handlers-tg/monitor.js')(bridge, CONFIG.awaySpan);
-require('./lib/handlers-tg/ircquery.js')(bridge);
-//require('./lib/handlers-tg/test.js')(bridge);
-
+// 启动Telegram机器人
 app.startPolling();
+
+app.catch((err) => {
+    log(`TgBot Error: ${err.message}`, true);
+});
