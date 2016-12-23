@@ -15,14 +15,14 @@ const IRCMessageHandler = require('./lib/handlers/IRCMessageHandler.js');
 const TelegramMessageHandler = require('./lib/handlers/TelegramMessageHandler.js');
 const BridgeHandler = require('./lib/handlers/BridgeHandler.js');
 
-const http = require('http');
+const https = require('https');
 const proxy = require('./lib/proxy.js');
 
 const CONFIG = require('./config.js');
 const { parseTgBot, log } = require('./lib/misc.js');
 
 // TODO 完善代理设置
-let myagent = http.globalAgent;
+let myagent = https.globalAgent;
 
 if (CONFIG.PROXY && CONFIG.PROXY.HOST) {
     myagent = new proxy.HttpsProxyAgent({
