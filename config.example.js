@@ -5,7 +5,7 @@
 module.exports = {
     // IRC 机器人
     SERVER: 'irc.freenode.net',
-    NICK: 'SeijaBot',
+    NICK: 'SeijaBot',       // IRC机器人，不使用的话请留空
     OPTIONS: {
         channels: ['#seijabot'],
         userName: 'seijabot',
